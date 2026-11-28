@@ -3,7 +3,7 @@ import os, json, re
 import anthropic
 
 PROVIDER = os.environ.get("AIV_PROVIDER") or ("gemini" if os.environ.get("GEMINI_API_KEY") else "anthropic")
-MODEL = os.environ.get("AIV_MODEL") or ("gemini-2.5-flash" if PROVIDER == "gemini" else "claude-sonnet-5-5")
+MODEL = os.environ.get("AIV_MODEL") or ("gemini-3.8-flash" if PROVIDER == "gemini" else "claude-sonnet-5-5")
 _client = None
 def client():
     global _client
