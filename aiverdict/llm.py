@@ -9,8 +9,8 @@ def client():
     if _client is None: _client = anthropic.Anthropic()
     return _client
 
-def ask(system, user, max_tokens=8000, temperature=0.4):
-    r = client().messages.create(model=MODEL, max_tokens=max_tokens, temperature=temperature, system=system, messages=[{"role": "user", "content": user}])
+def ask(system, user, max_tokens=8000, **_ignored):
+    r = client().messages.create(model=MODEL, max_tokens=max_tokens, system=system, messages=[{"role": "user", "content": user}])
     return "".join(b.text for b in r.content if b.type == "text")
 
 def parse_json(txt):
@@ -78,4 +78,4 @@ def write_spec(headline, sources, errors=None, prev=None):
     user = f"STORY: {headline}\n\n{src}"
     if errors and prev:
         user += "\n\nYOUR PREVIOUS ATTEMPT FAILED CHECKS. Fix ALL of these and return the full corrected JSON:\n- " + "\n- ".join(errors[:40]) + "\n\nPREVIOUS JSON:\n" + json.dumps(prev, ensure_ascii=False)
-    return json_call(WRITE_SYS, user, max_tokens=16000, temperature=0.5)
+    return json_call(WRITE_SYS, user, max_tokens=16000)

@@ -11,11 +11,10 @@ FEEDS = [
     "https://www.wired.com/feed/tag/ai/latest/rss",
     "https://openai.com/news/rss.xml",
     "https://blog.google/technology/ai/rss/",
-    "https://www.anthropic.com/news/rss.xml",
     "https://decrypt.co/feed",
     "https://www.theregister.com/software/ai_ml/headlines.atom",
 ]
-UA = {"User-Agent": "Mozilla/5.0 (compatible; AIVerdictBot/1.0; +https://github.com)"}
+UA = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36", "Accept": "application/rss+xml, application/xml, text/xml, */*"}
 
 def domain(u): return urllib.parse.urlparse(u).netloc.replace("www.", "")
 
