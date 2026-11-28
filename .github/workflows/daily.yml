@@ -13,7 +13,9 @@ jobs:
       AIV_PRIVACY: ${{ vars.PRIVACY || 'private' }}
       AIV_MODELS: ${{ github.workspace }}/models
       AIV_WORK: ${{ github.workspace }}/work
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      AIV_MODEL: ${{ vars.AIV_MODEL }}
       YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
       YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
       YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}

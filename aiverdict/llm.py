@@ -1,15 +1,37 @@
-"""Claude API calls: choose the story, write the spec, review it."""
+"""LLM calls (Gemini free tier or Claude): choose the story, write the spec, review it."""
 import os, json, re
 import anthropic
 
-MODEL = os.environ.get("AIV_MODEL", "claude-sonnet-5-5")
+PROVIDER = os.environ.get("AIV_PROVIDER") or ("gemini" if os.environ.get("GEMINI_API_KEY") else "anthropic")
+MODEL = os.environ.get("AIV_MODEL") or ("gemini-2.5-flash" if PROVIDER == "gemini" else "claude-sonnet-5-5")
 _client = None
 def client():
     global _client
-    if _client is None: _client = anthropic.Anthropic()
+    if _client is None:
+        import anthropic
+        _client = anthropic.Anthropic()
     return _client
 
+def _gemini(system, user, max_tokens):
+    import requests, time
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent"
+    body = {"systemInstruction": {"parts": [{"text": system}]},
+            "contents": [{"role": "user", "parts": [{"text": user}]}],
+            "generationConfig": {"maxOutputTokens": max_tokens, "temperature": 0.4}}
+    hdr = {"x-goog-api-key": os.environ["GEMINI_API_KEY"], "Content-Type": "application/json"}
+    for attempt in range(6):
+        r = requests.post(url, headers=hdr, json=body, timeout=300)
+        if r.status_code in (429, 500, 503):
+            wait = 20 * (attempt + 1); print(f"gemini {r.status_code}, retry in {wait}s"); time.sleep(wait); continue
+        if not r.ok: raise RuntimeError(f"gemini {r.status_code}: {r.text[:400]}")
+        c = r.json().get("candidates", [{}])[0]
+        txt = "".join(p.get("text", "") for p in c.get("content", {}).get("parts", []))
+        if txt: return txt
+        raise RuntimeError(f"gemini empty response: {str(c)[:300]}")
+    raise RuntimeError("gemini: rate-limited after retries")
+
 def ask(system, user, max_tokens=8000, **_ignored):
+    if PROVIDER == "gemini": return _gemini(system, user, max_tokens)
     r = client().messages.create(model=MODEL, max_tokens=max_tokens, system=system, messages=[{"role": "user", "content": user}])
     return "".join(b.text for b in r.content if b.type == "text")
 

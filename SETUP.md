@@ -6,7 +6,7 @@ Every day at 06:00 IST the workflow: reads AI news feeds -> Claude picks one sto
 
 ## One-time setup (~30 min, on a laptop)
 1. **GitHub**: create a **public** repo (free unlimited Actions minutes; no secrets live in code) and push this folder. Settings -> Actions -> General -> Workflow permissions: *Read and write*.
-2. **Anthropic API key** (console.anthropic.com) -> repo secret `ANTHROPIC_API_KEY`. Expect roughly $0.10-0.40/day.
+2. **Free: Gemini API key** (aistudio.google.com/apikey) -> repo secret `GEMINI_API_KEY` (optional repo variable `AIV_MODEL` to change model). Or paid: **Anthropic API key** (console.anthropic.com) -> repo secret `ANTHROPIC_API_KEY`. Expect roughly $0.10-0.40/day.
 3. **YouTube API** (console.cloud.google.com): new project -> enable *YouTube Data API v3* -> OAuth consent screen: External, add scope `youtube.upload`,
    **then click "Publish app" (In production).** In *Testing* mode refresh tokens die after 7 days. -> Credentials -> OAuth client ID (Desktop) -> download `client_secret.json`.
 4. `pip install google-auth-oauthlib && python get_refresh_token.py client_secret.json` -> sign in with the channel's Google account -> copy the 3 printed values into secrets
