@@ -3,7 +3,12 @@ import os, json, re
 import anthropic
 
 PROVIDER = os.environ.get("AIV_PROVIDER") or ("gemini" if os.environ.get("GEMINI_API_KEY") else "anthropic")
-MODEL = os.environ.get("AIV_MODEL") or ("gemini-3.8-flash" if PROVIDER == "gemini" else "claude-sonnet-5-5")
+GEMINI_CHAIN = ["gemini-3.6-flash", "gemini-3.5-flash", "gemini-3-flash-preview", "gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.1-flash-lite"]
+_dead = set()
+MODEL = os.environ.get("AIV_MODEL") or ("gemini-3.6-flash" if PROVIDER == "gemini" else "claude-sonnet-5-5")
+def _chain():
+    first = [os.environ["AIV_MODEL"]] if os.environ.get("AIV_MODEL") else []
+    return [m for m in first + GEMINI_CHAIN if m not in _dead]
 _client = None
 def client():
     global _client
