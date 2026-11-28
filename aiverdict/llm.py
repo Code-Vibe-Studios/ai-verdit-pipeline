@@ -14,26 +14,40 @@ def client():
 
 def _gemini(system, user, max_tokens, json_mode=False):
     import requests, time
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent"
     gc = {"maxOutputTokens": max_tokens + 8000, "temperature": 0.4, "responseMimeType": "application/json" if json_mode else "text/plain"}
     think = {"thinkingLevel": "low"}
     hdr = {"x-goog-api-key": os.environ["GEMINI_API_KEY"], "Content-Type": "application/json"}
-    for attempt in range(10):
+    fails = 0
+    for attempt in range(14):
+        models = _chain()
+        if not models: raise RuntimeError("gemini: every model's free quota is exhausted for today")
+        model = models[0]
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
         body = {"systemInstruction": {"parts": [{"text": system}]}, "contents": [{"role": "user", "parts": [{"text": user}]}],
                 "generationConfig": dict(gc, **({"thinkingConfig": think} if think else {}))}
         try: r = requests.post(url, headers=hdr, json=body, timeout=420)
         except requests.exceptions.RequestException as e:
-            print("gemini network error, retrying:", type(e).__name__); time.sleep(15); continue
+            print(f"gemini[{model}] network error:", type(e).__name__); fails += 1
+            if fails >= 2: _dead.add(model); fails = 0
+            time.sleep(10); continue
+        if r.status_code == 429 and re.search(r"per day|PerDay|requests per day", r.text):
+            print(f"gemini[{model}] daily free quota used up -> next model"); _dead.add(model); continue
+        if r.status_code in (404,):
+            print(f"gemini[{model}] not available -> next model"); _dead.add(model); continue
         if r.status_code in (429, 500, 502, 503, 504):
+            fails += 1
+            if fails >= 3: print(f"gemini[{model}] {r.status_code} x3 -> next model"); _dead.add(model); fails = 0; continue
             m = re.search(r'"retryDelay":\s*"(\d+(?:\.\d+)?)s"', r.text)
-            wait = min(int(float(m.group(1))) + 3, 120) if m else min(20 * (attempt + 1), 90); print(f"gemini {r.status_code}, retry in {wait}s"); time.sleep(wait); continue
+            wait = min(int(float(m.group(1))) + 3, 70) if m else 15 * fails
+            print(f"gemini[{model}] {r.status_code}, retry in {wait}s"); time.sleep(wait); continue
         if r.status_code == 400 and think and "think" in r.text.lower():
             print("thinkingConfig rejected, retrying without"); think = None; continue
-        if not r.ok: raise RuntimeError(f"gemini {r.status_code}: {r.text[:400]}")
+        if not r.ok: raise RuntimeError(f"gemini[{model}] {r.status_code}: {r.text[:400]}")
+        fails = 0
         c = r.json().get("candidates", [{}])[0]
         txt = "".join(p.get("text", "") for p in c.get("content", {}).get("parts", []) if not p.get("thought"))
         if txt: return txt
-        print("gemini empty response, retrying:", str(c)[:200]); time.sleep(10)
+        print(f"gemini[{model}] empty response:", str(c)[:200]); time.sleep(5)
     raise RuntimeError("gemini: failed after retries")
 
 def ask(system, user, max_tokens=8000, json_mode=False, **_ignored):
@@ -103,6 +117,7 @@ HARD RULES
 5. No hype words (revolutionary, insane, shocking), no fake urgency. Plain, confident spoken English. Write numbers naturally in 'say' (e.g. "$8", "20%"). Spell model names as in sources.
 6. Structure for the long video: hook with a clear question -> what happened -> the details that matter (price/numbers/capabilities) -> independent evidence or counter-view -> risks/downsides -> who wins/loses -> practical takeaway for the viewer -> verdict. Scenes should vary in type (never the same type 3 times in a row).
 7. The Short is NOT a trimmed copy: hook, 2-3 punchy visual beats (stat/bars/price/alert), verdict + follow line.
+9. EVERY item/row/note in EVERY scene (including each "columns" item) must have its own "say" (1-2 full sentences) - the spoken script lives ONLY in those say fields, so count them: the long video needs 1050+ spoken words, i.e. roughly 9-10 scenes x 3-4 items x ~30 words each.
 8. The verdict scene's rows should be traffic-light style: green = clearly good, amber = mixed/uncertain, red = bad.
 """ + SCHEMA
 
