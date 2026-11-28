@@ -18,14 +18,15 @@ def _gemini(system, user, max_tokens, json_mode=False):
     gc = {"maxOutputTokens": max_tokens + 8000, "temperature": 0.4, "responseMimeType": "application/json" if json_mode else "text/plain"}
     think = {"thinkingLevel": "low"}
     hdr = {"x-goog-api-key": os.environ["GEMINI_API_KEY"], "Content-Type": "application/json"}
-    for attempt in range(8):
+    for attempt in range(10):
         body = {"systemInstruction": {"parts": [{"text": system}]}, "contents": [{"role": "user", "parts": [{"text": user}]}],
                 "generationConfig": dict(gc, **({"thinkingConfig": think} if think else {}))}
         try: r = requests.post(url, headers=hdr, json=body, timeout=420)
         except requests.exceptions.RequestException as e:
             print("gemini network error, retrying:", type(e).__name__); time.sleep(15); continue
         if r.status_code in (429, 500, 502, 503, 504):
-            wait = min(20 * (attempt + 1), 90); print(f"gemini {r.status_code}, retry in {wait}s"); time.sleep(wait); continue
+            m = re.search(r'"retryDelay":\s*"(\d+(?:\.\d+)?)s"', r.text)
+            wait = min(int(float(m.group(1))) + 3, 120) if m else min(20 * (attempt + 1), 90); print(f"gemini {r.status_code}, retry in {wait}s"); time.sleep(wait); continue
         if r.status_code == 400 and think and "think" in r.text.lower():
             print("thinkingConfig rejected, retrying without"); think = None; continue
         if not r.ok: raise RuntimeError(f"gemini {r.status_code}: {r.text[:400]}")
@@ -75,7 +76,7 @@ Return ONE JSON object (no prose) with these keys:
  "sources": [{"name":"Outlet","url":"https://..."}],            // ONLY the provided source URLs you actually used (>=2)
  "claims": [{"text":"claim as you state it","source":0,"quote":"VERBATIM excerpt (12-40 words) copied exactly from SOURCE [n]"}],   // >=10 claims covering every key fact and number
  "derived_numbers": [{"text":"4x","how":"8/2 from the two prices"}],  // any number you computed yourself; keep to simple ratios/differences; [] if none
- "long": {"scenes":[ ...8-11 scenes... ]},     // MUST be 1050-1250 spoken words total (count them; models tend to undershoot, so aim for ~1150)
+ "long": {"scenes":[ ...8-11 scenes... ]},     // MUST be 1050-1250 spoken words total (count them; you usually undershoot by 20%, so write about 1300)
  "short": {"scenes":[ ...4-5 scenes... ]}      // 95-120 spoken words total (~40-50 s)
 }
 
@@ -97,7 +98,7 @@ WRITE_SYS = """You write scripts for a faceless YouTube channel that explains ON
 HARD RULES
 1. Use ONLY facts, numbers, names and dates from the provided SOURCE TEXTS. Never add outside knowledge, never guess. If sources disagree, say so.
 2. Attribute company claims ("OpenAI says", "according to the company", "reportedly"). Separate what is claimed from what independent testers/outlets found.
-3. Every number you display or say must appear in a source (or be listed in derived_numbers). Do not round up or compare numbers measured on different scales.
+3. Never state a year, month or date unless it appears in the sources (say 'this summer', 'on Friday' etc. exactly as sources do; do NOT add '2026'). Every number you display or say must appear in a source (or be listed in derived_numbers). Do not round up or compare numbers measured on different scales.
 4. Balanced and neutral: explain upside AND risk. The verdict is an opinion about the facts, labelled as such ("My verdict"); never accuse anyone of wrongdoing without a source.
 5. No hype words (revolutionary, insane, shocking), no fake urgency. Plain, confident spoken English. Write numbers naturally in 'say' (e.g. "$8", "20%"). Spell model names as in sources.
 6. Structure for the long video: hook with a clear question -> what happened -> the details that matter (price/numbers/capabilities) -> independent evidence or counter-view -> risks/downsides -> who wins/loses -> practical takeaway for the viewer -> verdict. Scenes should vary in type (never the same type 3 times in a row).

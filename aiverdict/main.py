@@ -7,6 +7,18 @@ def sh_summary(txt):
     if p: open(p, "a").write(txt + "\n")
     print(txt)
 
+def _fit(o):
+    from .spec import LIM
+    if isinstance(o, dict):
+        for k, v in list(o.items()):
+            lim = LIM.get(k)
+            if lim and k not in ("say", "title") and isinstance(v, str) and lim < len(v) <= lim + 8:
+                cut = v[:lim + 1].rsplit(" ", 1)[0].rstrip(" ,;:-\u2013\u2014")
+                o[k] = cut if len(cut) >= lim * 0.6 else v[:lim]
+            else: _fit(v)
+    elif isinstance(o, list):
+        for x in o: _fit(x)
+
 def pick_and_write(skip_checks=False):
     from . import news, llm, spec as SP, verify
     hist = json.load(open(ROOT / "history.json")) if (ROOT / "history.json").exists() else []
@@ -27,6 +39,7 @@ def pick_and_write(skip_checks=False):
                 for _sc in spec.get(_m, {}).get("scenes", []):
                     if _sc.get("type") == "hook" and isinstance(_sc.get("say"), str):
                         _sc["say"] = [x.strip() for x in re.split(r"(?<=[.?!])\s+", _sc["say"]) if x.strip()]
+            _fit(spec)
             prev = spec; errs = SP.validate(spec)
             if not errs: errs = verify.programmatic(spec, texts)
             if not errs:
