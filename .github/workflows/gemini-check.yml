@@ -20,8 +20,10 @@ jobs:
           st, txt = call("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200")
           names = [m["name"].split("/")[1] for m in json.loads(txt).get("models", []) if "generateContent" in m.get("supportedGenerationMethods", [])] if st == 200 else []
           print("models:", names)
-          for n in [x for x in names if "flash" in x or "lite" in x][:12]:
+          for n in [x for x in names if ("flash" in x or "lite" in x) and not any(t in x for t in ("image", "tts", "omni", "transcribe", "latest"))]:
               st, txt = call(f"https://generativelanguage.googleapis.com/v1beta/models/{n}:generateContent", {"contents": [{"parts": [{"text": "Reply with the word OK"}]}]})
-              msg = txt if st != 200 else "ok"
+              import re
+              m = re.search(r"limit: (\d+), model: ([\w.\-]+), description: ([^.]*)", txt)
+              msg = ("ok" if st == 200 else (m.group(0) if m else txt[:300]))
               print(n, st, msg.replace("\n", " ")[:700])
           PY
