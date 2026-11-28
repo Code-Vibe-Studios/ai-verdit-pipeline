@@ -15,20 +15,25 @@ def client():
 def _gemini(system, user, max_tokens, json_mode=False):
     import requests, time
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent"
-    body = {"systemInstruction": {"parts": [{"text": system}]},
-            "contents": [{"role": "user", "parts": [{"text": user}]}],
-            "generationConfig": {"maxOutputTokens": max_tokens * 2, "temperature": 0.4, "responseMimeType": "application/json" if json_mode else "text/plain"}}
+    gc = {"maxOutputTokens": max_tokens + 8000, "temperature": 0.4, "responseMimeType": "application/json" if json_mode else "text/plain"}
+    think = {"thinkingLevel": "low"}
     hdr = {"x-goog-api-key": os.environ["GEMINI_API_KEY"], "Content-Type": "application/json"}
-    for attempt in range(6):
-        r = requests.post(url, headers=hdr, json=body, timeout=300)
-        if r.status_code in (429, 500, 503):
-            wait = 20 * (attempt + 1); print(f"gemini {r.status_code}, retry in {wait}s"); time.sleep(wait); continue
+    for attempt in range(8):
+        body = {"systemInstruction": {"parts": [{"text": system}]}, "contents": [{"role": "user", "parts": [{"text": user}]}],
+                "generationConfig": dict(gc, **({"thinkingConfig": think} if think else {}))}
+        try: r = requests.post(url, headers=hdr, json=body, timeout=420)
+        except requests.exceptions.RequestException as e:
+            print("gemini network error, retrying:", type(e).__name__); time.sleep(15); continue
+        if r.status_code in (429, 500, 502, 503, 504):
+            wait = min(20 * (attempt + 1), 90); print(f"gemini {r.status_code}, retry in {wait}s"); time.sleep(wait); continue
+        if r.status_code == 400 and think and "think" in r.text.lower():
+            print("thinkingConfig rejected, retrying without"); think = None; continue
         if not r.ok: raise RuntimeError(f"gemini {r.status_code}: {r.text[:400]}")
         c = r.json().get("candidates", [{}])[0]
-        txt = "".join(p.get("text", "") for p in c.get("content", {}).get("parts", []))
+        txt = "".join(p.get("text", "") for p in c.get("content", {}).get("parts", []) if not p.get("thought"))
         if txt: return txt
-        raise RuntimeError(f"gemini empty response: {str(c)[:300]}")
-    raise RuntimeError("gemini: rate-limited after retries")
+        print("gemini empty response, retrying:", str(c)[:200]); time.sleep(10)
+    raise RuntimeError("gemini: failed after retries")
 
 def ask(system, user, max_tokens=8000, json_mode=False, **_ignored):
     if PROVIDER == "gemini": return _gemini(system, user, max_tokens, json_mode)
