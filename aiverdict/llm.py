@@ -12,12 +12,12 @@ def client():
         _client = anthropic.Anthropic()
     return _client
 
-def _gemini(system, user, max_tokens):
+def _gemini(system, user, max_tokens, json_mode=False):
     import requests, time
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent"
     body = {"systemInstruction": {"parts": [{"text": system}]},
             "contents": [{"role": "user", "parts": [{"text": user}]}],
-            "generationConfig": {"maxOutputTokens": max_tokens, "temperature": 0.4}}
+            "generationConfig": {"maxOutputTokens": max_tokens * 2, "temperature": 0.4, "responseMimeType": "application/json" if json_mode else "text/plain"}}
     hdr = {"x-goog-api-key": os.environ["GEMINI_API_KEY"], "Content-Type": "application/json"}
     for attempt in range(6):
         r = requests.post(url, headers=hdr, json=body, timeout=300)
@@ -30,8 +30,8 @@ def _gemini(system, user, max_tokens):
         raise RuntimeError(f"gemini empty response: {str(c)[:300]}")
     raise RuntimeError("gemini: rate-limited after retries")
 
-def ask(system, user, max_tokens=8000, **_ignored):
-    if PROVIDER == "gemini": return _gemini(system, user, max_tokens)
+def ask(system, user, max_tokens=8000, json_mode=False, **_ignored):
+    if PROVIDER == "gemini": return _gemini(system, user, max_tokens, json_mode)
     r = client().messages.create(model=MODEL, max_tokens=max_tokens, system=system, messages=[{"role": "user", "content": user}])
     return "".join(b.text for b in r.content if b.type == "text")
 
@@ -40,7 +40,12 @@ def parse_json(txt):
     a, b = txt.find("{"), txt.rfind("}")
     return json.loads(txt[a:b + 1])
 
-def json_call(system, user, **kw): return parse_json(ask(system, user, **kw))
+def json_call(system, user, tries=3, **kw):
+    last = None
+    for _ in range(tries):
+        try: return parse_json(ask(system, user, json_mode=True, **kw))
+        except (json.JSONDecodeError, ValueError) as e: last = e; print("bad JSON from model, retrying:", e)
+    raise last
 
 CHOOSE_SYS = """You pick the single best story for a daily 'AI news, explained with a verdict' YouTube channel (faceless, ~7 min video + 45 s Short).
 From the numbered headlines choose up to 3 DIFFERENT stories, best first. Prefer: concrete, verifiable news (launches, pricing, benchmarks, funding, lawsuits, regulation, outages, safety findings, layoffs) that has
@@ -65,7 +70,7 @@ Return ONE JSON object (no prose) with these keys:
  "sources": [{"name":"Outlet","url":"https://..."}],            // ONLY the provided source URLs you actually used (>=2)
  "claims": [{"text":"claim as you state it","source":0,"quote":"VERBATIM excerpt (12-40 words) copied exactly from SOURCE [n]"}],   // >=10 claims covering every key fact and number
  "derived_numbers": [{"text":"4x","how":"8/2 from the two prices"}],  // any number you computed yourself; keep to simple ratios/differences; [] if none
- "long": {"scenes":[ ...8-11 scenes... ]},     // ~1000-1250 spoken words total (6-8.5 min)
+ "long": {"scenes":[ ...8-11 scenes... ]},     // MUST be 1050-1250 spoken words total (count them; models tend to undershoot, so aim for ~1150)
  "short": {"scenes":[ ...4-5 scenes... ]}      // 95-120 spoken words total (~40-50 s)
 }
 

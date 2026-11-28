@@ -26,7 +26,10 @@ def pick_and_write(skip_checks=False):
             prev = spec; errs = SP.validate(spec)
             if not errs: errs = verify.programmatic(spec, texts)
             if not errs:
-                rev = verify.llm_review(spec, texts); hi = [i for i in rev if i.get("severity") == "high"]
+                try: rev = verify.llm_review(spec, texts)
+                except Exception as e: errs = [f"fact-check call failed: {e}"]; rev = []
+            if not errs:
+                hi = [i for i in rev if i.get("severity") == "high"]
                 spec["_review_low"] = [i for i in rev if i.get("severity") != "high"]
                 if hi: errs = [f"fact-check: {i['statement']} -- {i['why']}" for i in hi]
             print(f"attempt {attempt + 1}: {len(errs)} issues", *errs[:8], sep="\n  ")
