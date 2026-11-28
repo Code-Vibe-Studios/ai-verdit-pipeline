@@ -1,0 +1,51 @@
+"""Fail-closed fact guard: every claim must quote its source; every number on screen/spoken must exist in a source."""
+import re, json
+from . import llm
+
+def norm(s): return re.sub(r"[^a-z0-9%$.]+", " ", s.lower().replace("’", "'").replace("“", '"').replace("”", '"')).strip()
+
+NUM = re.compile(r"\d[\d,]*(?:\.\d+)?")
+def nums(s): return {n.replace(",", "").rstrip(".") for n in NUM.findall(s)}
+
+def texts(spec):
+    out = []
+    for mode in ("long", "short"):
+        for sc in spec[mode]["scenes"]:
+            out += [sc.get("title", ""), sc.get("intro") or "", sc.get("outro") or "", sc.get("sub") or "", sc.get("badge") or ""]
+            if sc["type"] == "hook": out += sc["say"]
+            for it in sc.get("items", []) + sc.get("notes", []) + sc.get("rows", []) + ([sc["final"]] if sc.get("final") else []):
+                for k, v in it.items():
+                    if isinstance(v, str): out.append(v)
+                    elif isinstance(v, (int, float)) and k in ("val",) and sc["type"] in ("stats", "bars", "hbars"): out.append(str(v))
+    return out
+
+def programmatic(spec, source_texts):
+    issues = []; src = " ".join(source_texts); srcn = norm(src); snums = nums(src)
+    derived = {n for d in spec.get("derived_numbers", []) for n in nums(d.get("text", ""))}
+    for i, c in enumerate(spec["claims"]):
+        k = c.get("source")
+        if not isinstance(k, int) or not 0 <= k < len(source_texts): issues.append(f"claim {i}: bad source index"); continue
+        q = norm(c.get("quote", ""))
+        if len(q) < 12 or q not in norm(source_texts[k]): issues.append(f"claim {i}: quote not found verbatim in source {k}: {c.get('quote', '')[:80]!r}")
+    need = 8 if len(spec["long"]["scenes"]) else 0
+    if len(spec["claims"]) < need: issues.append(f"only {len(spec['claims'])} claims, need >= {need}")
+    bad = set()
+    for t in texts(spec):
+        for n in nums(t):
+            if n in snums or n in derived: continue
+            try:
+                f = float(n)
+                if f <= 10 or 2023 <= f <= 2030: continue          # list numbering, years
+            except ValueError: pass
+            bad.add(n)
+    if bad: issues.append("numbers not present in any source (declare in derived_numbers with 'how' if computed): " + ", ".join(sorted(bad)))
+    return issues
+
+REVIEW_SYS = """You are a hostile fact-checker for a news-explainer video. You get SOURCE TEXTS and the SCRIPT. List every statement in the script that is not directly supported by the sources,
+exaggerates them, drops an important qualifier (e.g. 'according to the company', 'reportedly'), mixes up which model/company/product a number belongs to, or states an opinion as fact.
+Return ONLY JSON: {"issues":[{"severity":"high|low","statement":"...","why":"..."}]}. 'high' = factually unsupported or misattributed. Be strict but do not invent problems."""
+
+def llm_review(spec, source_texts):
+    script = json.dumps({"long": spec["long"], "short": spec["short"]}, ensure_ascii=False)
+    body = "SOURCES:\n" + "\n\n".join(f"[{i}] {t[:7000]}" for i, t in enumerate(source_texts)) + "\n\nSCRIPT:\n" + script
+    return llm.json_call(REVIEW_SYS, body, max_tokens=3000).get("issues", [])
