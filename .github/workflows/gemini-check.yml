@@ -1,0 +1,27 @@
+name: gemini-check
+on: workflow_dispatch
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+    steps:
+      - name: List models and probe each Flash model
+        run: |
+          python3 - <<'PY'
+          import os, json, urllib.request, urllib.error
+          k = os.environ["GEMINI_API_KEY"]
+          def call(url, body=None):
+              req = urllib.request.Request(url, data=json.dumps(body).encode() if body else None, headers={"x-goog-api-key": k, "Content-Type": "application/json"})
+              try:
+                  with urllib.request.urlopen(req, timeout=120) as r: return r.status, r.read().decode()
+              except urllib.error.HTTPError as e: return e.code, e.read().decode()
+          st, txt = call("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200")
+          names = [m["name"].split("/")[1] for m in json.loads(txt).get("models", []) if "generateContent" in m.get("supportedGenerationMethods", [])] if st == 200 else []
+          print("models:", names)
+          for n in [x for x in names if "flash" in x or "lite" in x][:12]:
+              st, txt = call(f"https://generativelanguage.googleapis.com/v1beta/models/{n}:generateContent", {"contents": [{"parts": [{"text": "Reply with the word OK"}]}]})
+              msg = txt if st != 200 else "ok"
+              print(n, st, msg.replace("\n", " ")[:700])
+          PY
