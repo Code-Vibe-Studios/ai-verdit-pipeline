@@ -1,0 +1,9 @@
+work/
+out/
+models/
+__pycache__/
+*.pyc
+client_secret*.json
+prev_*.png
+montage_*.png
+*.log
