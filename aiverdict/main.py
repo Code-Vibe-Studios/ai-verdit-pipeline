@@ -12,7 +12,7 @@ def _fit(o):
     if isinstance(o, dict):
         for k, v in list(o.items()):
             lim = LIM.get(k)
-            if lim and k not in ("say", "title") and isinstance(v, str) and lim < len(v) <= lim + 8:
+            if lim and k not in ("say", "title") and isinstance(v, str) and lim < len(v) <= lim + 30:
                 cut = v[:lim + 1].rsplit(" ", 1)[0].rstrip(" ,;:-\u2013\u2014")
                 o[k] = cut if len(cut) >= lim * 0.6 else v[:lim]
             else: _fit(v)
