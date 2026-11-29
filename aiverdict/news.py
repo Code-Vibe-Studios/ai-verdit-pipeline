@@ -64,3 +64,23 @@ def fetch_text(url, maxchars=9000):
         return re.sub(r"\n{3,}", "\n\n", txt).strip()[:maxchars]
     except Exception as e:
         print("fetch_text failed", url, str(e)[:120]); return ""
+
+
+def search_more(headline, have, limit=8):
+    """Find other outlets covering the same story via Bing News RSS (direct article URLs)."""
+    out = []
+    for base in ("https://www.bing.com/news/search?q={q}&format=rss&cc=us", "https://www.bing.com/news/search?q={q}&format=rss"):
+        try:
+            q = urllib.parse.quote(" ".join(re.findall(r"[A-Za-z0-9\-\.\']+", headline)[:12]))
+            r = requests.get(base.format(q=q), headers=UA, timeout=20); r.raise_for_status(); fd = feedparser.parse(r.content)
+        except Exception as e:
+            print("search failed", str(e)[:100]); continue
+        for en in fd.entries:
+            link = en.get("link", ""); real = urllib.parse.parse_qs(urllib.parse.urlparse(link).query).get("url")
+            if real: link = real[0]
+            d = domain(link)
+            if not link.startswith("http") or "bing.com" in d or d in have or any(o["domain"] == d for o in out): continue
+            out.append({"title": en.get("title", ""), "link": link, "domain": d, "body": re.sub(r"<[^>]+>", " ", en.get("summary", ""))})
+            if len(out) >= limit: return out
+        if out: break
+    print(f"search_more: {len(out)} extra outlets", [o["domain"] for o in out]); return out

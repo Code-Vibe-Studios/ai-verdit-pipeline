@@ -32,6 +32,11 @@ def pick_and_write(skip_checks=False):
             if len(t) < 800 and len(it.get("body", "")) > len(t): t = it["body"]
             print(f"  source {it['domain']}: {len(t)} chars")
             if len(t) > 600 and it["domain"] not in {x["name"] for x in srcs}: srcs.append({"name": it["domain"], "url": it["link"], "text": t})
+        if len(srcs) < 2:
+            for it in news.search_more(story["headline"], {x["name"] for x in srcs}):
+                t = news.fetch_text(it["link"]); print(f"  extra {it['domain']}: {len(t)} chars")
+                if len(t) > 800 and it["domain"] not in {x["name"] for x in srcs}: srcs.append({"name": it["domain"], "url": it["link"], "text": t})
+                if len(srcs) >= 3: break
         if len(srcs) < 2: print("skip story (need >=2 independent sources with text):", story["headline"]); continue
         print("STORY:", story["headline"], [s["name"] for s in srcs]); texts = [s["text"] for s in srcs]; prev = None; errs = None
         for attempt in range(5):
