@@ -62,5 +62,6 @@ Return ONLY JSON: {"issues":[{"severity":"high|low","statement":"...","why":"...
 
 def llm_review(spec, source_texts):
     script = json.dumps({"long": spec["long"], "short": spec["short"]}, ensure_ascii=False)
-    body = "SOURCES:\n" + "\n\n".join(f"[{i}] {t[:7000]}" for i, t in enumerate(source_texts)) + "\n\nSCRIPT:\n" + script
+    import datetime
+    body = f"TODAY'S DATE: {datetime.date.today().isoformat()} (dates up to today are NOT in the future; do not flag them. Only judge support by the sources, not by your own knowledge of recent events.)\n\nSOURCES:\n" + "\n\n".join(f"[{i}] {t[:7000]}" for i, t in enumerate(source_texts)) + "\n\nSCRIPT:\n" + script
     return llm.json_call(REVIEW_SYS, body, max_tokens=3000).get("issues", [])

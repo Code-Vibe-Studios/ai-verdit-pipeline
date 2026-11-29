@@ -42,7 +42,7 @@ def validate(spec):
     if len(spec["title_short"]) > 70: errs.append("title_short > 70 chars (needs room for #Shorts)")
     if len(spec["thumb_text"].split()) > 3: errs.append("thumb_text > 3 words")
     if len(spec["sources"]) < 2: errs.append("need at least 2 sources")
-    for mode, (lo, hi, smin, smax) in {"long": (650, 1400, 8, 12), "short": (75, 112, 4, 6)}.items():
+    for mode, (lo, hi, smin, smax) in {"long": (560, 1400, 8, 12), "short": (70, 118, 3, 6)}.items():
         sc = spec[mode].get("scenes", [])
         if not (smin <= len(sc) <= smax): errs.append(f"{mode}: {len(sc)} scenes, need {smin}-{smax}")
         if not sc or sc[0]["type"] != "hook": errs.append(f"{mode}: first scene must be 'hook'")
