@@ -91,7 +91,8 @@ Return ONE JSON object (no prose) with these keys:
  "title_short": "<=60 chars (we append #Shorts)",
  "thumb_text": "<=3 words, punchy, for the thumbnail",
  "description": "2-3 plain sentences summarising the story (no hype)",
- "tags": ["8-12 relevant tags"],
+ "tags": ["10-14 search keywords people would type (company, product, topic, 'AI news', etc.), 1-3 words each"],
+ "hashtags": ["3-5 topic hashtags WITHOUT the # sign, CamelCase, specific to this story e.g. OpenAI, Apple, AILawsuit (the generic ones like AI, AINews are added automatically)"],
  "sources": [{"name":"Outlet","url":"https://..."}],            // ONLY the provided source URLs you actually used (>=2)
  "claims": [{"text":"claim as you state it","source":0,"quote":"VERBATIM excerpt (12-40 words) copied exactly from SOURCE [n]"}],   // >=10 claims covering every key fact and number
  "derived_numbers": [{"text":"4x","how":"8/2 from the two prices"}],  // any number you computed yourself; keep to simple ratios/differences; [] if none

@@ -64,11 +64,41 @@ def chapters(meta):
         t = int(c["t"]); out.append(f"{t // 60}:{t % 60:02d} {c['title']}")
     out[0] = "0:00 " + ch[0]["title"]; return "\n".join(out)
 
-def descr(spec, mode, meta=None):
+BASE_TAGS = ["AI news", "artificial intelligence", "AI explained", "AI news today", "tech news", "AI verdict"]
+
+def hashtags(spec, mode):
+    def clean(t): return re.sub(r"[^A-Za-z0-9]", "", str(t).lstrip("#"))
+    topic = [clean(t) for t in spec.get("hashtags", [])]
+    if not any(topic): topic = [clean(t.title()) for t in spec.get("tags", [])[:4]]
+    topic = [t for t in topic if t]; out = (["Shorts"] if mode == "short" else []) + ["AI"] + topic[:1] + ["AINews"] + topic[1:]
+    seen, res = set(), []
+    for t in out:
+        if t and t.lower() not in seen and len(t) <= 30: seen.add(t.lower()); res.append("#" + t)
+    return res[:8]
+
+def all_tags(spec, mode):
+    seen, res, n = set(), [], 0
+    for t in list(spec.get("tags", [])) + BASE_TAGS + (["shorts", "ai shorts"] if mode == "short" else []):
+        t = str(t).strip()
+        if t and t.lower() not in seen and n + len(t) + 1 < 440: seen.add(t.lower()); res.append(t); n += len(t) + 1
+    return res
+
+def make_title(spec, mode):
+    if mode == "long": return spec["title_long"][:100]
+    tags = hashtags(spec, mode); t = spec["title_short"].strip()
+    for extra in (" ".join(tags[:3]), "#Shorts"):  # Shorts, AI, top topic
+        if len(t) + 1 + len(extra) <= 100: return f"{t} {extra}"
+    return t[:100]
+
+def descr(spec, mode, meta=None, long_id=None):
     srcs = "\n".join(f"- {s['name']}: {s['url']}" for s in spec["sources"])
-    foot = ("\n\nAI-voiced and AI-animated explainer. Figures come from the cited sources; company claims are labelled as claims. The verdict is my opinion, not financial advice.")
-    if mode == "short": return f"{spec['description']}\n\nFull breakdown on the channel.\n\nSources:\n{srcs}{foot}\n\n#Shorts #AI #AINews"
-    return f"{spec['description']}\n\nCHAPTERS\n{chapters(meta)}\n\nSOURCES\n{srcs}{foot}\n\n#AI #AINews"
+    foot = ("AI-voiced and AI-animated explainer. Figures come from the cited sources; company claims are labelled as claims. The verdict is my opinion, not financial advice.")
+    tags = " ".join(hashtags(spec, mode)); sub = "Subscribe for one AI headline explained with a clear verdict, every day."
+    topics = ", ".join(spec.get("tags", [])[:8])
+    if mode == "short":
+        full = f"Watch the full breakdown: https://youtu.be/{long_id}\n\n" if long_id else "Full breakdown on the channel.\n\n"
+        return f"{spec['description']}\n\n{full}{sub}\n\nSources:\n{srcs}\n\n{foot}\n\n{tags}"
+    return f"{spec['description']}\n\n{sub}\n\nCHAPTERS\n{chapters(meta)}\n\nTOPICS: {topics}\n\nSOURCES\n{srcs}\n\n{foot}\n\n{tags}"
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--spec"); ap.add_argument("--no-upload", action="store_true"); ap.add_argument("--only", choices=["short", "long"])
@@ -90,8 +120,7 @@ def main():
         yt = upload.service(); priv = os.environ.get("AIV_PRIVACY", "private")
         for m in modes:
             meta = json.load(open(WORK / m / "meta.json"))
-            title = spec["title_long"] if m == "long" else spec["title_short"] + " #Shorts"
-            vids[m] = upload.upload(yt, str(out / f"{m}.mp4"), title, descr(spec, m, meta), spec.get("tags", []) + (["shorts"] if m == "short" else []), priv, str(out / "thumb.png") if m == "long" else None)
+            vids[m] = upload.upload(yt, str(out / f"{m}.mp4"), make_title(spec, m), descr(spec, m, meta, vids.get("long")), all_tags(spec, m), priv, str(out / "thumb.png") if m == "long" else None)
             sh_summary(f"- **{m}** uploaded ({priv}): https://studio.youtube.com/video/{vids[m]}/edit")
         hp = ROOT / "history.json"; h = json.load(open(hp)) if hp.exists() else []
         h.append({"date": datetime.date.today().isoformat(), "headline": spec["headline"], "urls": spec.get("story_urls", []), "videos": vids}); json.dump(h[-200:], open(hp, "w"), indent=1)
