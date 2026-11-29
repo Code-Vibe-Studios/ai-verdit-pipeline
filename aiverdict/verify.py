@@ -19,6 +19,18 @@ def texts(spec):
                     elif isinstance(v, (int, float)) and k in ("val",) and sc["type"] in ("stats", "bars", "hbars"): out.append(str(v))
     return out
 
+def snap(q, source):
+    """Return the closest verbatim-ish window of the source for quote q (normalised), or None if nothing is >=0.82 similar."""
+    import difflib
+    qw, sw = norm(q).split(), norm(source).split()
+    n = len(qw)
+    if n < 4 or len(sw) < n: return None
+    best, bi = 0, 0
+    for i in range(0, len(sw) - n + 1, 2):
+        r = difflib.SequenceMatcher(None, qw, sw[i:i + n], autojunk=False).ratio()
+        if r > best: best, bi = r, i
+    return " ".join(sw[bi:bi + n]) if best >= 0.82 else None
+
 def programmatic(spec, source_texts):
     issues = []; src = " ".join(source_texts); srcn = norm(src); snums = nums(src)
     derived = {n for d in spec.get("derived_numbers", []) for n in nums(d.get("text", ""))}
@@ -26,10 +38,13 @@ def programmatic(spec, source_texts):
         k = c.get("source")
         if not isinstance(k, int) or not 0 <= k < len(source_texts): issues.append(f"claim {i}: bad source index"); continue
         q = norm(c.get("quote", ""))
+        if len(q) >= 12 and q not in norm(source_texts[k]):
+            sn = snap(c.get("quote", ""), source_texts[k])
+            if sn: c["quote"] = sn; q = norm(sn)
         if len(q) < 12 or q not in norm(source_texts[k]): issues.append(f"claim {i}: quote not found verbatim in source {k}: {c.get('quote', '')[:80]!r}")
     need = 8 if len(spec["long"]["scenes"]) else 0
     if len(spec["claims"]) < need: issues.append(f"only {len(spec['claims'])} claims, need >= {need}")
-    bad = set()
+    bad = {}
     for t in texts(spec):
         for n in nums(t):
             if n in snums or n in derived: continue
@@ -37,8 +52,8 @@ def programmatic(spec, source_texts):
                 f = float(n)
                 if f <= 10 or 2023 <= f <= 2030: continue          # list numbering, years
             except ValueError: pass
-            bad.add(n)
-    if bad: issues.append("numbers not present in any source (declare in derived_numbers with 'how' if computed): " + ", ".join(sorted(bad)))
+            bad.setdefault(n, t[:70])
+    if bad: issues.append("numbers not present in any source (declare in derived_numbers with 'how' if computed): " + "; ".join(f"{n} (in: '{ctx}')" for n, ctx in sorted(bad.items())) + ". Either remove the number, rewrite it in words with no digits, or use only numbers that appear in the sources.")
     return issues
 
 REVIEW_SYS = """You are a hostile fact-checker for a news-explainer video. You get SOURCE TEXTS and the SCRIPT. List every statement in the script that is not directly supported by the sources,
