@@ -3,10 +3,10 @@ import re, json
 from num2words import num2words
 from .common import ROOT
 
-LEX = {"GPT": "G P T", "AI": "A I", "API": "A P I", "CEO": "C E O", "LLM": "L L M", "LLMs": "L L Ms", "CAD": "C A D",
-       "GDPval": "G D P val", "ChatGPT": "Chat G P T", "OpenAI": "Open A I", "xAI": "x A I", "AMD": "A M D", "GPU": "G P U",
-       "GPUs": "G P Us", "TPU": "T P U", "AGI": "A G I", "UI": "U I", "US": "U S", "U.S.": "U S", "EU": "E U", "UK": "U K",
-       "AWS": "A W S", "SaaS": "sass", "IPO": "I P O", "CFO": "C F O", "CTO": "C T O", "NVIDIA": "Nvidia", "SEC": "S E C",
+LEX = {"GPT": "G P T", "AI": "AI", "API": "API", "CEO": "C E O", "LLM": "L L M", "LLMs": "L L Ms", "CAD": "C Eigh D",
+       "GDPval": "G D P val", "ChatGPT": "Chat G P T", "OpenAI": "OpenAI", "xAI": "x AI", "AMD": "AMD", "GPU": "G P U",
+       "GPUs": "G P Yous", "TPU": "T P U", "AGI": "Eigh G I", "UI": "U I", "US": "U S", "U.S.": "U S", "EU": "E U", "UK": "U K",
+       "AWS": "Eigh W S", "SaaS": "sass", "IPO": "I P O", "CFO": "C F O", "CTO": "C T O", "NVIDIA": "Nvidia", "SEC": "S E C",
        "FTC": "F T C", "DOJ": "D O J", "ExploitBench": "Exploit Bench", "Gemini": "Gemini", "vs": "versus", "vs.": "versus",
        "Q1": "Q one", "Q2": "Q two", "Q3": "Q three", "Q4": "Q four", "R&D": "R and D", "TL;DR": "T L D R"}
 try:
