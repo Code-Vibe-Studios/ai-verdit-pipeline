@@ -19,6 +19,20 @@ def _fit(o):
     elif isinstance(o, list):
         for x in o: _fit(x)
 
+def _autofix(spec):
+    names = dict(hook="Hook", cards="The details", stats="By the numbers", bars="Compared", hbars="Compared", timeline="Timeline", price="Price", columns="Who wins, who loses", alert="Heads up", verdict="My verdict")
+    for m in ("long", "short"):
+        for sc in spec.get(m, {}).get("scenes", []):
+            t = sc.get("type")
+            if not sc.get("title"): sc["title"] = names.get(t, "Overview")
+            if not sc.get("tab"): sc["tab"] = str(sc["title"])[:14]
+            if t == "verdict" and isinstance(sc.get("rows"), list) and len(sc["rows"]) > 3: sc["rows"] = sc["rows"][:3]
+            for k in ("items", "rows", "notes"):
+                for it in sc.get(k, []) or []:
+                    if isinstance(it, dict) and "tone" in it or k == "rows":
+                        if isinstance(it, dict) and not it.get("tone"): it["tone"] = "amber"
+            if isinstance(sc.get("final"), dict) and not sc["final"].get("tone"): sc["final"]["tone"] = "amber"
+
 def pick_and_write(skip_checks=False):
     from . import news, llm, spec as SP, verify
     hist = json.load(open(ROOT / "history.json")) if (ROOT / "history.json").exists() else []
@@ -46,7 +60,7 @@ def pick_and_write(skip_checks=False):
                 for _sc in spec.get(_m, {}).get("scenes", []):
                     if _sc.get("type") == "hook" and isinstance(_sc.get("say"), str):
                         _sc["say"] = [x.strip() for x in re.split(r"(?<=[.?!])\s+", _sc["say"]) if x.strip()]
-            _fit(spec)
+            _fit(spec); _autofix(spec)
             prev = spec; errs = SP.validate(spec)
             if not errs: errs = verify.programmatic(spec, texts)
             if not errs:

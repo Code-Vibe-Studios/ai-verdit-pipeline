@@ -123,7 +123,7 @@ HARD RULES
 5. No hype words (revolutionary, insane, shocking), no fake urgency. Plain, confident spoken English. Write numbers naturally in 'say' (e.g. "$8", "20%"). Spell model names as in sources.
 6. Structure for the long video: hook with a clear question -> what happened -> the details that matter (price/numbers/capabilities) -> independent evidence or counter-view -> risks/downsides -> who wins/loses -> practical takeaway for the viewer -> verdict. Scenes should vary in type (never the same type 3 times in a row).
 7. The Short is NOT a trimmed copy: hook, 2-3 punchy visual beats (stat/bars/price/alert), verdict + follow line.
-9. EVERY item/row/note in EVERY scene (including each "columns" item) must have its own "say" (1-2 full sentences) - the spoken script lives ONLY in those say fields, so count them: the long video needs 1050+ spoken words, i.e. roughly 9-10 scenes x 3-4 items x ~30 words each.
+9. EVERY scene needs a "title" and a "tab"; every verdict row and every item with a colour needs a "tone". The short's verdict has exactly 2-3 rows. EVERY item/row/note in EVERY scene (including each "columns" item) must have its own "say" (1-2 full sentences) - the spoken script lives ONLY in those say fields, so count them: the long video needs 1050+ spoken words, i.e. roughly 9-10 scenes x 3-4 items x ~30 words each.
 8. The verdict scene's rows should be traffic-light style: green = clearly good, amber = mixed/uncertain, red = bad.
 """ + SCHEMA
 

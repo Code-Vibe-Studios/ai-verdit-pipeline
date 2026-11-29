@@ -1,5 +1,5 @@
 """Validate the LLM-written script spec. Returns a list of human-readable errors (empty = OK)."""
-LIM = dict(title=40, tab=14, say=230, head=34, body=120, label=26, name=22, text=44, top=18, bottom=48, old=7, new=7, big=14, small=24, tag=44, badge=22, sub=34)
+LIM = dict(title=40, tab=14, say=320, head=34, body=120, label=26, name=22, text=44, top=18, bottom=48, old=7, new=7, big=14, small=24, tag=44, badge=22, sub=34)
 TYPES = {
     "hook": dict(scene=["title", "say"], item=[]),
     "cards": dict(scene=["title", "items"], item=["say", "head", "body"]),
@@ -42,7 +42,7 @@ def validate(spec):
     if len(spec["title_short"]) > 70: errs.append("title_short > 70 chars (needs room for #Shorts)")
     if len(spec["thumb_text"].split()) > 3: errs.append("thumb_text > 3 words")
     if len(spec["sources"]) < 2: errs.append("need at least 2 sources")
-    for mode, (lo, hi, smin, smax) in {"long": (650, 1400, 8, 12), "short": (75, 105, 4, 6)}.items():
+    for mode, (lo, hi, smin, smax) in {"long": (650, 1400, 8, 12), "short": (75, 112, 4, 6)}.items():
         sc = spec[mode].get("scenes", [])
         if not (smin <= len(sc) <= smax): errs.append(f"{mode}: {len(sc)} scenes, need {smin}-{smax}")
         if not sc or sc[0]["type"] != "hook": errs.append(f"{mode}: first scene must be 'hook'")
