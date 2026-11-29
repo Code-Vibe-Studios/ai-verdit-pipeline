@@ -73,7 +73,7 @@ def json_call(system, user, tries=3, **kw):
     raise last
 
 CHOOSE_SYS = """You pick the single best story for a daily 'AI news, explained with a verdict' YouTube channel (faceless, ~7 min video + 45 s Short).
-From the numbered headlines choose up to 3 DIFFERENT stories, best first. Prefer: concrete, verifiable news (launches, pricing, benchmarks, funding, lawsuits, regulation, outages, safety findings, layoffs) that has
+From the numbered headlines choose up to 4 DIFFERENT stories, best first. Prefer: concrete, verifiable news (launches, pricing, benchmarks, funding, lawsuits, regulation, outages, safety findings, layoffs) that has
 at least 2 independent outlets covering it, broad audience interest, and clear good/bad/mixed angles. Avoid: rumours, opinion pieces, listicles, sponsored posts, stories already covered (see ALREADY COVERED).
 Return ONLY JSON: {"stories":[{"headline":"short neutral description","item_ids":[numbers of the items about this story, most authoritative first],"why":"one line"}]}"""
 
@@ -81,7 +81,7 @@ def choose_stories(items, history):
     lines = "\n".join(f"{i}. [{it['domain']}] {it['title']}" for i, it in enumerate(items))
     done = "\n".join(f"- {h['headline']}" for h in history[-30:]) or "(none)"
     d = json_call(CHOOSE_SYS, f"HEADLINES:\n{lines}\n\nALREADY COVERED:\n{done}", max_tokens=1500)
-    return d["stories"][:3]
+    return d["stories"][:4]
 
 SCHEMA = """
 Return ONE JSON object (no prose) with these keys:

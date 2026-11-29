@@ -25,12 +25,14 @@ def pick_and_write(skip_checks=False):
     items = news.fetch_items(); print(f"{len(items)} headlines")
     if len(items) < 10: raise SystemExit("too few headlines fetched; aborting")
     for story in llm.choose_stories(items, hist):
-        its = [items[i] for i in story["item_ids"] if 0 <= i < len(items)][:5]
+        its = [items[i] for i in news.related(items, story["item_ids"], story["headline"])]
         srcs = []
         for it in its:
             t = news.fetch_text(it["link"])
-            if len(t) > 800: srcs.append({"name": it["domain"], "url": it["link"], "text": t})
-        if len({s["name"] for s in srcs}) < 2: print("skip story (need >=2 independent sources with text):", story["headline"]); continue
+            if len(t) < 800 and len(it.get("body", "")) > len(t): t = it["body"]
+            print(f"  source {it['domain']}: {len(t)} chars")
+            if len(t) > 600 and it["domain"] not in {x["name"] for x in srcs}: srcs.append({"name": it["domain"], "url": it["link"], "text": t})
+        if len(srcs) < 2: print("skip story (need >=2 independent sources with text):", story["headline"]); continue
         print("STORY:", story["headline"], [s["name"] for s in srcs]); texts = [s["text"] for s in srcs]; prev = None; errs = None
         for attempt in range(5):
             try: spec = llm.write_spec(story["headline"], srcs, errs, prev)

@@ -12,13 +12,20 @@ FEEDS = [
     "https://openai.com/news/rss.xml",
     "https://blog.google/technology/ai/rss/",
     "https://decrypt.co/feed",
+    "https://techcrunch.com/feed/",
+    "https://www.artificialintelligence-news.com/feed/",
+    "https://www.engadget.com/rss.xml",
+    "https://www.zdnet.com/topic/artificial-intelligence/rss.xml",
+    "https://www.theguardian.com/technology/artificialintelligenceai/rss",
+    "https://feeds.bbci.co.uk/news/technology/rss.xml",
+    "https://www.cnbc.com/id/19854910/device/rss/rss.html",
     "https://www.theregister.com/software/ai_ml/headlines.atom",
 ]
 UA = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36", "Accept": "application/rss+xml, application/xml, text/xml, */*"}
 
 def domain(u): return urllib.parse.urlparse(u).netloc.replace("www.", "")
 
-def fetch_items(hours=40, per_feed=15):
+def fetch_items(hours=48, per_feed=20):
     now = time.time(); out = []; seen = set()
     for url in FEEDS:
         try:
@@ -31,9 +38,23 @@ def fetch_items(hours=40, per_feed=15):
             if now - t > hours * 3600 or en.get("link") in seen: continue
             seen.add(en.get("link"))
             out.append({"title": re.sub(r"\s+", " ", en.get("title", "")).strip(), "link": en.get("link"), "domain": domain(en.get("link", url)),
-                        "summary": re.sub(r"<[^>]+>", " ", en.get("summary", ""))[:300].strip(), "ts": t})
+                        "summary": re.sub(r"<[^>]+>", " ", en.get("summary", ""))[:300].strip(), "ts": t,
+                        "body": re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", (en.get("content") or [{}])[0].get("value", "") or en.get("summary", ""))).strip()})
     out.sort(key=lambda x: -x["ts"])
-    return out[:90]
+    from collections import Counter
+    print("items per domain:", dict(Counter(i["domain"] for i in out)))
+    return out[:120]
+
+STOP = set("the a an of to in on for and or with by at from as is are was were be its it this that new says say after over into about amid vs".split())
+def toks(t): return {w for w in re.findall(r"[a-z0-9][a-z0-9\-\.]+", t.lower()) if w not in STOP and len(w) > 2}
+
+def related(items, ids, headline, limit=6):
+    base = toks(headline).union(*[toks(items[i]["title"]) for i in ids if 0 <= i < len(items)])
+    pick = [i for i in ids if 0 <= i < len(items)]
+    scored = sorted(((len(base & toks(it["title"])), j) for j, it in enumerate(items) if j not in pick), reverse=True)
+    for sc, j in scored:
+        if sc >= 3 and len(pick) < limit: pick.append(j)
+    return pick
 
 def fetch_text(url, maxchars=9000):
     try:
@@ -42,4 +63,4 @@ def fetch_text(url, maxchars=9000):
         txt = trafilatura.extract(html, include_comments=False, include_tables=True) or ""
         return re.sub(r"\n{3,}", "\n\n", txt).strip()[:maxchars]
     except Exception as e:
-        print("fetch_text failed", url, e); return ""
+        print("fetch_text failed", url, str(e)[:120]); return ""
