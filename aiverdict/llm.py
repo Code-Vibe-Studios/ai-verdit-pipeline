@@ -97,7 +97,7 @@ Return ONE JSON object (no prose) with these keys:
  "claims": [{"text":"claim as you state it","source":0,"quote":"VERBATIM excerpt (12-40 words) copied exactly from SOURCE [n]"}],   // >=10 claims covering every key fact and number
  "derived_numbers": [{"text":"4x","how":"8/2 from the two prices"}],  // any number you computed yourself; keep to simple ratios/differences; [] if none
  "long": {"scenes":[ ...8-11 scenes... ]},     // MUST be 1050-1250 spoken words total (count them; you usually undershoot by 20%, so write about 1300)
- "short": {"scenes":[ ...4-5 scenes... ]}      // 95-120 spoken words total (~40-50 s)
+ "short": {"scenes":[ ...4-5 scenes... ]}      // 75-105 spoken words total (~40-50 s; HARD MAX 105 words or the video is rejected)
 }
 
 SCENE TYPES (every scene has "type","title" (<=40 chars, becomes the chapter name),"tab" (<=14 chars, short label); optional "intro" (a spoken line shown over a big title before the items), optional "outro" (spoken line after items), optional "notes" [{"say","head","body","tone"}] (callout cards shown after the items)):

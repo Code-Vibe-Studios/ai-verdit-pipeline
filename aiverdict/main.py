@@ -117,7 +117,13 @@ def main():
     json.dump(spec, open(sp, "w"), ensure_ascii=False, indent=1)
     sh_summary(f"## {spec['headline']}\n" + "\n".join(f"- {s['name']}: {s['url']}" for s in spec["sources"]))
     modes = [a.only] if a.only else ["long", "short"]; vids = {}
-    for m in modes: render(sp, m, out / f"{m}.mp4")
+    failed = []
+    for m in list(modes):
+        try: render(sp, m, out / f"{m}.mp4")
+        except subprocess.CalledProcessError as e:
+            print(f"!! {m} render failed: {e}"); failed.append(m); modes.remove(m)
+            sh_summary(f"- :warning: **{m} render FAILED** (see log); the other video is still uploaded")
+    if not modes: raise SystemExit("all renders failed")
     from . import thumb
     tone = next((s["final"].get("tone", "amber") for s in spec["long"]["scenes"] if s["type"] == "verdict"), "amber")
     big = next((s["final"]["big"] for s in spec["long"]["scenes"] if s["type"] == "verdict"), "Verdict").strip(", ")
