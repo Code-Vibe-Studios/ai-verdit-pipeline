@@ -73,7 +73,7 @@ def json_call(system, user, tries=3, **kw):
     raise last
 
 CHOOSE_SYS = """You pick the single best story for a daily 'AI news, explained with a verdict' YouTube channel (faceless, ~7 min video + 45 s Short).
-From the numbered headlines choose up to 4 DIFFERENT stories, best first. Prefer: concrete, verifiable news (launches, pricing, benchmarks, funding, lawsuits, regulation, outages, safety findings, layoffs) that has
+From the numbered headlines choose up to 4 DIFFERENT stories, best first. HARD RULE: the story must be centrally about artificial intelligence (AI models, AI companies, AI chips/data centres, AI regulation, AI products, AI's effect on jobs or society). Skip general tech, space, crypto, defence or politics stories unless AI is the core of the story; if fewer than 4 qualify, return fewer. Prefer: concrete, verifiable news (launches, pricing, benchmarks, funding, lawsuits, regulation, outages, safety findings, layoffs) that has
 at least 2 independent outlets covering it, broad audience interest, and clear good/bad/mixed angles. Avoid: rumours, opinion pieces, listicles, sponsored posts, stories already covered (see ALREADY COVERED).
 Return ONLY JSON: {"stories":[{"headline":"short neutral description","item_ids":[numbers of the items about this story, most authoritative first],"why":"one line"}]}"""
 
