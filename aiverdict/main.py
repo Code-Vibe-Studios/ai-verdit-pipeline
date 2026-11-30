@@ -125,6 +125,11 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--spec"); ap.add_argument("--no-upload", action="store_true"); ap.add_argument("--only", choices=["short", "long"])
     ap.add_argument("--skip-checks", action="store_true"); a = ap.parse_args()
     if os.environ.get("AIV_PAUSE", "").lower() == "true": print("paused via AIV_PAUSE"); return
+    if not os.environ.get("AIV_FORCE") and not a.spec and not a.no_upload:
+        hp0 = ROOT / "history.json"; h0 = json.load(open(hp0)) if hp0.exists() else []
+        if h0 and h0[-1].get("ts") and h0[-1].get("videos"):
+            age = (datetime.datetime.utcnow() - datetime.datetime.fromisoformat(h0[-1]["ts"])).total_seconds() / 3600
+            if age < 16: print(f"already uploaded {age:.1f}h ago - skipping (backup trigger)"); sh_summary(f"Skipped: last upload was {age:.1f}h ago."); return
     out = ROOT / "out"; out.mkdir(exist_ok=True); sp = WORK / "spec.json"
     if a.spec: spec = json.load(open(a.spec))
     else: spec = pick_and_write()
@@ -150,7 +155,7 @@ def main():
             vids[m] = upload.upload(yt, str(out / f"{m}.mp4"), make_title(spec, m), descr(spec, m, meta, vids.get("long")), all_tags(spec, m), priv, str(out / "thumb.png") if m == "long" else None)
             sh_summary(f"- **{m}** uploaded ({priv}): https://studio.youtube.com/video/{vids[m]}/edit")
         hp = ROOT / "history.json"; h = json.load(open(hp)) if hp.exists() else []
-        h.append({"date": datetime.date.today().isoformat(), "headline": spec["headline"], "urls": spec.get("story_urls", []), "videos": vids}); json.dump(h[-200:], open(hp, "w"), indent=1)
+        h.append({"date": datetime.date.today().isoformat(), "headline": spec["headline"], "urls": spec.get("story_urls", []), "ts": datetime.datetime.utcnow().isoformat(), "videos": vids}); json.dump(h[-200:], open(hp, "w"), indent=1)
     low = spec.get("_review_low", [])
     if low: sh_summary("### Minor fact-check notes\n" + "\n".join(f"- {i['statement']} ({i['why']})" for i in low))
     sh_summary("### Long narration\n" + "\n".join(p for sc in spec["long"]["scenes"] for p in ([sc.get("intro")] + (sc.get("say", []) if sc["type"] == "hook" else []) + [i.get("say") for i in sc.get("items", []) + sc.get("rows", []) + sc.get("notes", [])] + ([sc["final"]["say"]] if sc.get("final") else []) + [sc.get("outro")]) if p))

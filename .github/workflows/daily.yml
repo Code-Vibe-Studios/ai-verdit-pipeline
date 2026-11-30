@@ -1,6 +1,6 @@
 name: daily-ai-verdict
 on:
-  schedule: [{cron: "30 0 * * *"}]     # 00:30 UTC = 06:00 IST
+  schedule: [{cron: "47 21 * * *"}, {cron: "17 1 * * *"}, {cron: "43 5 * * *"}]   # 03:17 / 06:47 / 11:13 IST; later ones skip if already uploaded
   workflow_dispatch: {}
 permissions: {contents: write}
 concurrency: daily-ai-verdict
@@ -10,6 +10,7 @@ jobs:
     timeout-minutes: 150
     env:
       AIV_PAUSE: ${{ vars.PAUSE }}
+      AIV_FORCE: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
       AIV_PRIVACY: ${{ vars.PRIVACY || 'private' }}
       AIV_MODELS: ${{ github.workspace }}/models
       AIV_WORK: ${{ github.workspace }}/work
