@@ -79,7 +79,7 @@ def search_more(headline, have, limit=8):
             link = en.get("link", ""); real = urllib.parse.parse_qs(urllib.parse.urlparse(link).query).get("url")
             if real: link = real[0]
             d = domain(link)
-            if not link.startswith("http") or "bing.com" in d or d in have or any(o["domain"] == d for o in out): continue
+            if not link.startswith("http") or "bing.com" in d or d in have or d in ("msn.com", "news.google.com", "bing.com", "yahoo.com") or any(o["domain"] == d for o in out): continue
             out.append({"title": en.get("title", ""), "link": link, "domain": d, "body": re.sub(r"<[^>]+>", " ", en.get("summary", ""))})
             if len(out) >= limit: return out
         if out: break

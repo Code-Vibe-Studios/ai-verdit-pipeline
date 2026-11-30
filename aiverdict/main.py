@@ -25,6 +25,7 @@ def _autofix(spec):
         for sc in spec.get(m, {}).get("scenes", []):
             t = sc.get("type")
             if not sc.get("title"): sc["title"] = names.get(t, "Overview")
+            if t == "alert" and not sc.get("badge"): sc["badge"] = "WATCH OUT"
             if not sc.get("tab"): sc["tab"] = str(sc["title"])[:14]
             if t == "verdict" and isinstance(sc.get("rows"), list) and len(sc["rows"]) > 3: sc["rows"] = sc["rows"][:3]
             for k in ("items", "rows", "notes"):

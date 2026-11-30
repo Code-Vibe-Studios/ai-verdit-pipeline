@@ -58,7 +58,7 @@ def programmatic(spec, source_texts):
 
 REVIEW_SYS = """You are a hostile fact-checker for a news-explainer video. You get SOURCE TEXTS and the SCRIPT. List every statement in the script that is not directly supported by the sources,
 exaggerates them, drops an important qualifier (e.g. 'according to the company', 'reportedly'), mixes up which model/company/product a number belongs to, or states an opinion as fact.
-Return ONLY JSON: {"issues":[{"severity":"high|low","statement":"...","why":"..."}]}. 'high' = factually unsupported or misattributed. Be strict but do not invent problems."""
+Return ONLY JSON: {"issues":[{"severity":"high|low","statement":"...","why":"..."}]}. 'high' = factually unsupported or misattributed. Be strict but do not invent problems. A sentence that correctly attributes a claim ('reports say', 'according to the source', 'is alleged to') is SUPPORTED if the source contains that attribution, even if the source adds extra detail or context; only flag it if the attributed fact itself differs from the source. Use 'low' for missing nuance, 'high' only for wrong facts, wrong numbers, wrong names, or invented claims."""
 
 def llm_review(spec, source_texts):
     script = json.dumps({"long": spec["long"], "short": spec["short"]}, ensure_ascii=False)
