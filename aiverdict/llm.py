@@ -3,12 +3,14 @@ import os, json, re
 import anthropic
 
 PROVIDER = os.environ.get("AIV_PROVIDER") or ("gemini" if os.environ.get("GEMINI_API_KEY") else "anthropic")
-GEMINI_CHAIN = ["gemini-3.6-flash", "gemini-3.5-flash", "gemini-3-flash-preview", "gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.1-flash-lite"]
-_dead = set()
+GEMINI_CHAIN = ["gemini-3.6-flash", "gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-3.7-flash", "gemini-3-flash-preview", "gemini-3.1-flash-lite"]
+import time as _t
+_dead = {}   # model -> time until which it is skipped (inf = rest of run)
+def _kill(m, secs=float('inf')): _dead[m] = _t.time() + secs
 MODEL = os.environ.get("AIV_MODEL") or ("gemini-3.6-flash" if PROVIDER == "gemini" else "claude-sonnet-5-5")
 def _chain():
     first = [os.environ["AIV_MODEL"]] if os.environ.get("AIV_MODEL") else []
-    return [m for m in first + GEMINI_CHAIN if m not in _dead]
+    return [m for m in first + GEMINI_CHAIN if _dead.get(m, 0) <= _t.time()]
 _client = None
 def client():
     global _client
@@ -25,7 +27,10 @@ def _gemini(system, user, max_tokens, json_mode=False):
     fails = 0
     for attempt in range(14):
         models = _chain()
-        if not models: raise RuntimeError("gemini: every model's free quota is exhausted for today")
+        if not models:
+            soon = min((v for v in _dead.values() if v != float('inf')), default=None)
+            if soon is None: raise RuntimeError("gemini: every model's free quota is exhausted for today")
+            time.sleep(max(1, min(soon - _t.time(), 120))); continue
         model = models[0]
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
         body = {"systemInstruction": {"parts": [{"text": system}]}, "contents": [{"role": "user", "parts": [{"text": user}]}],
@@ -33,15 +38,15 @@ def _gemini(system, user, max_tokens, json_mode=False):
         try: r = requests.post(url, headers=hdr, json=body, timeout=420)
         except requests.exceptions.RequestException as e:
             print(f"gemini[{model}] network error:", type(e).__name__); fails += 1
-            if fails >= 2: _dead.add(model); fails = 0
+            if fails >= 2: _kill(model, 120); fails = 0
             time.sleep(10); continue
         if r.status_code == 429 and re.search(r"per day|PerDay|requests per day", r.text):
-            print(f"gemini[{model}] daily free quota used up -> next model"); _dead.add(model); continue
+            print(f"gemini[{model}] daily free quota used up -> next model"); _kill(model); continue
         if r.status_code in (404,):
-            print(f"gemini[{model}] not available -> next model"); _dead.add(model); continue
+            print(f"gemini[{model}] not available -> next model"); _kill(model); continue
         if r.status_code in (429, 500, 502, 503, 504):
             fails += 1
-            if fails >= 3: print(f"gemini[{model}] {r.status_code} x3 -> next model"); _dead.add(model); fails = 0; continue
+            if fails >= 3: print(f"gemini[{model}] {r.status_code} x3 -> next model (cooldown 120s)"); _kill(model, 120); fails = 0; continue
             m = re.search(r'"retryDelay":\s*"(\d+(?:\.\d+)?)s"', r.text)
             wait = min(int(float(m.group(1))) + 3, 70) if m else 15 * fails
             print(f"gemini[{model}] {r.status_code}, retry in {wait}s"); time.sleep(wait); continue
@@ -62,8 +67,9 @@ def ask(system, user, max_tokens=8000, json_mode=False, **_ignored):
 
 def parse_json(txt):
     txt = re.sub(r"^```(?:json)?|```$", "", txt.strip(), flags=re.M).strip()
-    a, b = txt.find("{"), txt.rfind("}")
-    return json.loads(txt[a:b + 1])
+    a = txt.find("{")
+    obj, _ = json.JSONDecoder().raw_decode(txt[a:])
+    return obj
 
 def json_call(system, user, tries=3, **kw):
     last = None

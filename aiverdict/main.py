@@ -130,7 +130,7 @@ def main():
         hp0 = ROOT / "history.json"; h0 = json.load(open(hp0)) if hp0.exists() else []
         if h0 and h0[-1].get("ts") and h0[-1].get("videos"):
             age = (datetime.datetime.utcnow() - datetime.datetime.fromisoformat(h0[-1]["ts"])).total_seconds() / 3600
-            if age < 16: print(f"already uploaded {age:.1f}h ago - skipping (backup trigger)"); sh_summary(f"Skipped: last upload was {age:.1f}h ago."); return
+            if age < 20: print(f"already uploaded {age:.1f}h ago - skipping (backup trigger)"); sh_summary(f"Skipped: last upload was {age:.1f}h ago."); return
     out = ROOT / "out"; out.mkdir(exist_ok=True); sp = WORK / "spec.json"
     if a.spec: spec = json.load(open(a.spec))
     else: spec = pick_and_write()
