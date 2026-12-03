@@ -67,5 +67,20 @@
    "long": "yzK-B0Xc5Fc",
    "short": "BLtvcGxctx0"
   }
+ },
+ {
+  "date": "2026-12-03",
+  "headline": "Tech giants and NSA urge urgent post-quantum encryption upgrade due to AI threats",
+  "urls": [
+   "https://decrypt.co/384450/nsa-urges-post-quantum-cryptography-ai-discoveries",
+   "https://www.cnbc.com/2026/12/03/tech-microsoft-anthropic-quantum-crypto-nsa-warning.html",
+   "https://www.bbc.co.uk/news/articles/cm9w9xrkqk5no?at_medium=RSS&at_campaign=rss",
+   "https://www.theverge.com/ai-artificial-intelligence/1049263/cisa-anthropic-openai-cryptographic-security-statement"
+  ],
+  "ts": "2026-12-03T21:46:39.047043",
+  "videos": {
+   "long": "ODI2vd6ePys",
+   "short": "iqoe6ype0YQ"
+  }
  }
 ]
