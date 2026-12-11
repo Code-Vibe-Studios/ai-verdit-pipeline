@@ -123,8 +123,9 @@ def descr(spec, mode, meta=None, long_id=None):
     return f"{spec['description']}\n\n{sub}\n\nCHAPTERS\n{chapters(meta)}\n\nTOPICS: {topics}\n\nSOURCES\n{srcs}\n\n{foot}\n\n{tags}"
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument("--spec"); ap.add_argument("--no-upload", action="store_true"); ap.add_argument("--only", choices=["short", "long"])
+    ap = argparse.ArgumentParser(); ap.add_argument("--spec"); ap.add_argument("--no-upload", action="store_true"); ap.add_argument("--only", choices=["short", "long"], default=os.environ.get("AIV_ONLY") or None)
     ap.add_argument("--skip-checks", action="store_true"); a = ap.parse_args()
+    if a.only not in (None, "short", "long"): raise SystemExit(f"AIV_ONLY must be long or short, got {a.only!r}")
     if os.environ.get("AIV_PAUSE", "").lower() == "true": print("paused via AIV_PAUSE"); return
     if not os.environ.get("AIV_FORCE") and not a.spec and not a.no_upload:
         hp0 = ROOT / "history.json"; h0 = json.load(open(hp0)) if hp0.exists() else []

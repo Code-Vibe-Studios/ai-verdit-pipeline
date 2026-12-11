@@ -3,7 +3,7 @@ import argparse, json, multiprocessing as mp, os, subprocess, sys
 from .common import *
 from . import layout as LY, tts, engine as EN
 
-LIMITS = {"short": 58.0, "long": 570.0}
+LIMITS = {"short": 58.0, "long": 840.0}  # YouTube caps unverified channels at 15 min
 ENG = None
 
 def _render_scene(args):
