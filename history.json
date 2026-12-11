@@ -143,5 +143,18 @@
   "videos": {
    "short": "BJxStjSQWWc"
   }
+ },
+ {
+  "date": "2026-12-11",
+  "headline": "OpenAI introduces ChatGPT automated safety interventions to flag violent content following unsealed mass shooting lawsuit filings",
+  "urls": [
+   "https://www.theverge.com/ai-artificial-intelligence/1053443/openai-chatgpt-violent-conversations",
+   "https://www.cnbc.com/2026/12/09/openai-chatgpt-violence-safeguards.html",
+   "https://www.engadget.com/2341471/chatgpt-promised-tumbler-ridge-shooter-notoriety-for-mass-killing-in-a-disturbing-novella/"
+  ],
+  "ts": "2026-12-11T03:20:35.963766",
+  "videos": {
+   "long": "zH_2ljKA0S4"
+  }
  }
 ]
