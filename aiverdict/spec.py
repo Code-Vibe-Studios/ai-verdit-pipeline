@@ -27,7 +27,7 @@ def _chk(path, d, need, errs):
 def words(scenes):
     n = 0
     for sc in scenes:
-        parts = list(sc.get("say", [])) if sc["type"] == "hook" else []
+        parts = list(sc.get("say", [])) if sc.get("type") == "hook" else []
         parts += [sc.get("intro"), sc.get("outro")] + [i.get("say") for i in sc.get("items", []) + sc.get("notes", []) + sc.get("rows", [])]
         if sc.get("final"): parts.append(sc["final"].get("say"))
         n += sum(len(p.split()) for p in parts if p)
@@ -45,8 +45,8 @@ def validate(spec):
     for mode, (lo, hi, smin, smax) in {"long": (450, 1400, 8, 12), "short": (70, 118, 3, 6)}.items():
         sc = spec[mode].get("scenes", [])
         if not (smin <= len(sc) <= smax): errs.append(f"{mode}: {len(sc)} scenes, need {smin}-{smax}")
-        if not sc or sc[0]["type"] != "hook": errs.append(f"{mode}: first scene must be 'hook'")
-        if not sc or sc[-1]["type"] != "verdict": errs.append(f"{mode}: last scene must be 'verdict'")
+        if not sc or sc[0].get("type") != "hook": errs.append(f"{mode}: first scene must be 'hook'")
+        if not sc or sc[-1].get("type") != "verdict": errs.append(f"{mode}: last scene must be 'verdict'")
         for si, s in enumerate(sc):
             p = f"{mode}[{si}:{s.get('type')}]"; t = TYPES.get(s.get("type"))
             if not t: errs.append(f"{p}: unknown type"); continue

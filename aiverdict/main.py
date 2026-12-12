@@ -57,12 +57,15 @@ def pick_and_write(skip_checks=False):
         for attempt in range(5):
             try: spec = llm.write_spec(story["headline"], srcs, errs, prev)
             except Exception as e: errs = [f"invalid JSON/response: {e}"]; print(errs); continue
-            for _m in ("long", "short"):
-                for _sc in spec.get(_m, {}).get("scenes", []):
-                    if _sc.get("type") == "hook" and isinstance(_sc.get("say"), str):
-                        _sc["say"] = [x.strip() for x in re.split(r"(?<=[.?!])\s+", _sc["say"]) if x.strip()]
-            _fit(spec); _autofix(spec)
-            prev = spec; errs = SP.validate(spec)
+            try:  # a malformed reply must cost one rewrite attempt, never crash the run
+                for _m in ("long", "short"):
+                    for _sc in spec.get(_m, {}).get("scenes", []):
+                        if _sc.get("type") == "hook" and isinstance(_sc.get("say"), str):
+                            _sc["say"] = [x.strip() for x in re.split(r"(?<=[.?!])\s+", _sc["say"]) if x.strip()]
+                _fit(spec); _autofix(spec)
+                prev = spec; errs = SP.validate(spec)
+            except Exception as e:
+                prev = spec; errs = [f"malformed spec structure ({type(e).__name__}: {e}); every scene needs a 'type' and the documented shape"]
             if not errs: errs = verify.programmatic(spec, texts)
             if not errs:
                 try: rev = verify.llm_review(spec, texts)
