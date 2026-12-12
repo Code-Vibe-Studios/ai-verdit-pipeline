@@ -156,5 +156,19 @@
   "videos": {
    "long": "zH_2ljKA0S4"
   }
+ },
+ {
+  "date": "2026-12-12",
+  "headline": "OpenAI releases GPT-6.3 Astra featuring native audio-video capabilities, persistent reasoning mode, and increased usage caps.",
+  "urls": [
+   "https://openai.com/index/introducing-gpt-6-3-astra",
+   "https://www.theverge.com/ai-artificial-intelligence/1054987/openai-gpt-6-3-astra",
+   "https://www.cnbc.com/2026/12/11/openai-announces-gpt-6point3-astra-its-latest-ai-model.html"
+  ],
+  "ts": "2026-12-12T03:21:55.592298",
+  "videos": {
+   "long": "6Mnw1jEjD94",
+   "short": "EpyVtdn3-vU"
+  }
  }
 ]
