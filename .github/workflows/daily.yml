@@ -25,6 +25,7 @@ jobs:
       YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
     steps:
       - uses: actions/checkout@v4
+        with: {ref: "${{ github.ref_name }}"}   # branch tip, so a queued backup run sees the latest history.json and skips
       - uses: actions/setup-python@v5
         with: {python-version: "3.11", cache: pip}
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg
