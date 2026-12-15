@@ -197,5 +197,22 @@
    "long": "DgZwnGtgAd8",
    "short": "K8z_ukoYOOo"
   }
+ },
+ {
+  "date": "2026-12-15",
+  "headline": "OpenAI launches Skydive, a real-time voice and video interface for desktop computer interaction",
+  "urls": [
+   "https://www.cnbc.com/2026/12/14/openai-rolls-out-skydive-lets-users-control-computer-by-talking-to-it.html",
+   "https://decrypt.co/385095/openai-skydive-chatgpt-control-your-computer-real-time",
+   "https://techcrunch.com/2026/12/14/openais-skydive-offers-high-speed-voice-controlled-computer-use/",
+   "https://www.theverge.com/ai-artificial-intelligence/1055846/openai-skydive-chatgpt-computer-use",
+   "https://www.engadget.com/2345641/chatgpt-can-now-use-your-computer-while-you-tell-it-what-to-do/",
+   "https://openai.com/index/meet-skydive"
+  ],
+  "ts": "2026-12-15T03:14:41.977611",
+  "videos": {
+   "long": "2Ft5Dvnlgfg",
+   "short": "3YCZks3DdZI"
+  }
  }
 ]
