@@ -86,8 +86,26 @@ Return ONLY JSON: {"stories":[{"headline":"short neutral description","item_ids"
 def choose_stories(items, history):
     lines = "\n".join(f"{i}. [{it['domain']}] {it['title']}" for i, it in enumerate(items))
     done = "\n".join(f"- {h['headline']}" for h in history[-30:]) or "(none)"
-    d = json_call(CHOOSE_SYS, f"HEADLINES:\n{lines}\n\nALREADY COVERED:\n{done}", max_tokens=1500)
-    return d["stories"][:4]
+    user = f"HEADLINES:\n{lines}\n\nALREADY COVERED:\n{done}"
+    for attempt in range(3):
+        d = json_call(CHOOSE_SYS, user, max_tokens=1500)
+        stories = _stories(d, len(items))
+        if stories is not None: return stories[:4]
+        print(f"story choice reply had the wrong shape (try {attempt + 1}/3):", json.dumps(d, ensure_ascii=False)[:300])
+    raise RuntimeError("story choice: model never returned a usable {\"stories\": [...]} object")
+
+def _stories(d, n):
+    """Usable stories from a model reply; [] = the model found none, None = malformed (ask again)."""
+    if not isinstance(d, dict): return None
+    raw = d.get("stories")
+    if raw is None and d.get("headline"): raw = [d]   # bare story, or the first element of a top-level array
+    if not isinstance(raw, list): return None
+    out = []
+    for s in raw:
+        if not isinstance(s, dict) or not isinstance(s.get("headline"), str) or not isinstance(s.get("item_ids"), list): continue
+        ids = [int(i) for i in s["item_ids"] if str(i).strip().isdigit() and int(i) < n]
+        if ids: out.append(dict(s, item_ids=ids))
+    return out if out or not raw else None
 
 SCHEMA = """
 Return ONE JSON object (no prose) with these keys:
